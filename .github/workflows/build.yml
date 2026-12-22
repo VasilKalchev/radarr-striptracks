@@ -1,7 +1,7 @@
 name: Build mod image
 
-# Builds the forced-by-name branch and publishes it to ghcr.io.
-# Temporary, until the change is merged upstream:
+# Builds the sdh-last branch (forced-by-name plus SDH subtitles last) and publishes it to ghcr.io.
+# forced-by-name is proposed upstream in:
 # https://github.com/TheCaptain989/radarr-striptracks/pull/131
 
 on:
@@ -17,15 +17,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      IMAGE: ghcr.io/vasilkalchev/radarr-striptracks:forced-by-name
+      IMAGE: ghcr.io/vasilkalchev/radarr-striptracks:sdh-last
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: forced-by-name
+          ref: sdh-last
       - name: Build
         run: |
           docker buildx build --load --provenance=false \
-            --build-arg MOD_VERSION="3.1.0-forced-by-name.$(git rev-parse --short HEAD)" \
+            --build-arg MOD_VERSION="3.1.0-sdh-last.$(git rev-parse --short HEAD)" \
             --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
             --tag "$IMAGE" .
       - name: Push
