@@ -2032,8 +2032,14 @@ function process_mkvmerge_json {
       (.properties.track_name // "" | ascii_downcase) as $name |
       .type == "subtitles" and ($name | test("\\bforced\\b")) and ($name | test("\\b(non|not)[ -]?forced\\b") | not);
 
+    # Subtitles for the hearing impaired, by flag or track name. Only used for ordering.
+    def sdh:
+      (.properties.track_name // "" | ascii_downcase) as $name |
+      .type == "subtitles" and ($name | contains("stripped") | not) and
+      (.properties.flag_hearing_impaired == true or ($name | test("\\bsdh\\b")));
+
     # Output simplified dataset
-    { striptracks_log, tracks: .tracks | map({ id, type, language: .properties.language, name: .properties.track_name, forced: (.properties.forced_track == true or named_forced), default: .properties.default_track, striptracks_debug_log, striptracks_log, striptracks_keep }) }
+    { striptracks_log, tracks: .tracks | map({ id, type, language: .properties.language, name: .properties.track_name, forced: (.properties.forced_track == true or named_forced), sdh: sdh, default: .properties.default_track, striptracks_debug_log, striptracks_log, striptracks_keep }) }
   ')
   [ $striptracks_debug -ge 1 ] && echo "Debug|Track processing returned ${#striptracks_json_processed} bytes." | log
   [ $striptracks_debug -ge 2 ] && echo "Track processing returned: $(echo "$striptracks_json_processed" | jq)" | awk '{print "Debug|"$0}' | log
@@ -2125,7 +2131,7 @@ function determine_track_order {
       # Reorder audio and subtitles according to language code order
       .tracks as $tracks |
       order_tracks($tracks; $AudioRulesJSON; "audio") as $audioOrder |
-      order_tracks($tracks; $SubsRulesJSON; "subtitles") as $subsOrder |
+      order_tracks($tracks | sort_by([.sdh, .id]); $SubsRulesJSON; "subtitles") as $subsOrder |
 
       # Output ordered track string compatible with the mkvmerge --track-order option
       # Video tracks are always first, followed by audio tracks, then subtitles

@@ -85,6 +85,20 @@ test_audio_name_is_ignored() {
   assert_equals "false" "$(echo "$striptracks_json_processed" | jq -r '.tracks[1].forced')"
 }
 
+test_reorder_sdh_last() {
+  striptracks_json=$(jq -n '
+    def sub($id; $name; $sdh): {id: $id, type: "subtitles", codec: "x", properties: {language: "eng", track_name: $name, forced_track: false, default_track: false, flag_hearing_impaired: $sdh}};
+    {chapters: [], tracks: [
+      {id: 0, type: "video", codec: "x", properties: {}},
+      {id: 1, type: "audio", codec: "x", properties: {language: "eng"}},
+      sub(2; "English (Forced)"; false), sub(3; "English (SDH)"; false), sub(4; "English CC"; true), sub(5; "English"; false), sub(6; "English SDH [Stripped]"; false)
+    ]}')
+  export striptracks_json
+  process_mkvmerge_json
+  determine_track_order
+  assert_equals "0:0,0:1,0:5,0:6,0:3,0:4,0:2" "$striptracks_neworder"
+}
+
 teardown_suite() {
   unset striptracks_exitstatus
 }
